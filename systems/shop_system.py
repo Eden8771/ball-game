@@ -63,37 +63,54 @@ class ShopSystem:
         return self.coins
     
     def add_coins(self, amount):
-        """添加金币（游戏结束后调用）"""
+        """添加金币（游戏结束后调用）
+
+        v5.0 修复（B28）：原实现只调 set_coins() 修改内存中的 data，
+        而 set_coins() 本身不落盘 —— 若进程在此之前结束，金币会丢失。
+        """
+        amount = max(0, int(amount))
         self.coins += amount
         self.save_system.set_coins(self.coins)
-    
+        self.save_system.flush()
+        return amount
+
     def purchase_item(self, item_id):
         """购买商品
-        
+
         Returns:
             tuple: (success: bool, message: str)
         """
         if item_id not in self.shop_items:
             return False, "商品不存在"
-        
+
         item = self.shop_items[item_id]
-        
+
         # 检查是否已购买
         if item['purchased']:
             return False, "该商品已购买"
-        
+
         # 检查金币是否足够
         if self.coins < item['price']:
             return False, f"金币不足（需要{item['price']}，当前{self.coins}）"
-        
+
         # 执行购买
         self.coins -= item['price']
         item['purchased'] = True
-        
+
         # 保存到存档
+        # v5.0 修复（B28）：set_coins() 与 purchase_shop_item() 都只修改
+        # 内存中的 data，均不落盘。原实现缺少 flush()，导致「金币已扣、
+        # 购买标记已置位，但退出游戏后购买记录消失」——玩家花掉的金币
+        # 买不到任何永久效果。现显式落盘。
         self.save_system.set_coins(self.coins)
         self.save_system.purchase_shop_item(item_id)
-        
+        if not self.save_system.flush():
+            # 落盘失败必须回滚，否则内存与磁盘状态不一致
+            self.coins += item['price']
+            item['purchased'] = False
+            self.save_system.set_coins(self.coins)
+            return False, "保存失败，购买已取消（金币未扣除）"
+
         return True, f"成功购买：{item['name']}"
     
     def get_active_upgrades(self):

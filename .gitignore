@@ -1,0 +1,62 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+.eggs/
+.Python
+build/
+develop-eggs/
+downloads/
+eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+
+# ===== 虚拟环境 =====
+venv/
+.venv/
+env/
+ENV/
+
+# ===== PyInstaller 构建产物 =====
+dist/
+*.manifest
+*.spec.bak
+build/
+
+# ===== 玩家存档（不入库，避免覆盖他人进度）=====
+save_data.json
+*.sav
+
+# ===== 本地备份目录 =====
+backup_*/
+archive/
+*.bak
+
+# ===== IDE / 编辑器 =====
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ===== 系统文件 =====
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ===== 测试与覆盖率 =====
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# ===== 日志与临时文件 =====
+*.log
+*.tmp
+temp/
+tmp/

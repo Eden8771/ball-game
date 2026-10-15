@@ -171,6 +171,7 @@ MAX_BALL_SPEED = 14.0
 MIN_BALL_SPEED = 2.0
 WALL_HIT_COOLDOWN_MS = 150        # 修复 B08：墙壁碰撞计分冷却
 OBSTACLE_HIT_COOLDOWN_MS = 300
+OBSTACLE_HIT_SCORE = 12           # 撞击移动挡板得分（约束 C4：禁止硬编码在逻辑中）
 MAX_BALLS_ON_FIELD = 60           # 分裂球防失控硬上限
 MAGNET_FORCE = 0.30               # 磁铁球互吸力
 MAGNET_RANGE = 200
