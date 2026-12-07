@@ -205,6 +205,15 @@ class GameContext:
     def is_zen(self):
         return self.mode == 'zen'
 
+    @property
+    def is_no_penalty(self):
+        """该模式是否完全不扣分（限时冲刺=纯输出竞赛、禅模式=纯放松）
+
+        作为单一判定源，供 current_penalty() 与 should_apply_penalty() 共用，
+        避免两处分支各自遗漏（限时模式曾因此被误扣分）。
+        """
+        return self.mode in ('zen', 'timed')
+
     def penalty_reduction(self):
         """商店「扣分减免」比例"""
         return max(0.0, min(0.5, float(self.upgrades.get('penalty_reduction', 0.0))))
@@ -215,7 +224,7 @@ class GameContext:
 
     def current_penalty(self):
         """当前每秒扣分（含增长、上限、商店减免）"""
-        if self.is_zen:
+        if self.is_no_penalty:
             return 0
         base = calc_penalty(self.elapsed_ms, self.mode)
         return int(base * (1.0 - self.penalty_reduction()))
@@ -509,8 +518,8 @@ class GameContext:
         return ticks
 
     def should_apply_penalty(self):
-        """当前是否应当扣分（有球、未冻结、非禅模式）"""
-        if self.is_zen:
+        """当前是否应当扣分（有球、未冻结、非不扣分模式）"""
+        if self.is_no_penalty:
             return False
         if self.time_frozen():
             return False

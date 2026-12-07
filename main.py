@@ -60,9 +60,6 @@ ACTION_MENU = 'menu'
 # 低分删球冷却（修复 B29）
 BALL_LOSS_COOLDOWN_MS = 1000
 
-# 放置预览刷新间隔（T2.7）
-PREVIEW_REFRESH_MS = 2500
-
 
 # ======================================================================
 # 得分结算（B01/B11/B13 的核心修复点）
@@ -215,11 +212,12 @@ def apply_bomb(ctx, bomb_ball, other_ball):
     """
     explosion_fx(ctx, bomb_ball.x, bomb_ball.y, RED, count=30)
 
-    victims = find_nearest_balls(bomb_ball, ctx.balls, count=3, max_range=150,
+    victims = find_nearest_balls(bomb_ball, ctx.balls, count=BOMB_VICTIM_COUNT,
+                                 max_range=BOMB_EXPLOSION_RANGE,
                                  exclude={bomb_ball, other_ball})
     for v in victims:
         ctx.particles.extend(spawn_particles(None, v.x, v.y, v.color, count=8))
-        ctx.add_score(35, v.x, v.y, DANGER_RED)
+        ctx.add_score(BOMB_VICTIM_SCORE, v.x, v.y, DANGER_RED)
         ctx.snapshot_ball(v)
         ctx.stats.bomb_kills += 1
 

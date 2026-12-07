@@ -137,14 +137,16 @@ def _draw_left_panel(surf, ctx):
 
     # ---- 每秒扣分（数值取自 ctx：已含商店减免与硬上限）----
     penalty = ctx.current_penalty()
-    if ctx.is_zen:
+    # 用 is_no_penalty 而非 is_zen：限时冲刺同样不扣分，
+    # 否则会显示「扣分 0/秒」这种自相矛盾的文案。
+    if ctx.is_no_penalty:
         _text(surf, "扣分 无", 17, GRAY, (x, y))
     elif ctx.time_frozen():
         _text(surf, "扣分 ❄️ 冻结中", 17, CYAN, (x, y))
     else:
         col = DANGER_RED if penalty >= 150 else (ORANGE if penalty >= 80 else text_color)
         _text(surf, f"扣分 {penalty}/秒", 17, col, (x, y))
-        if penalty >= PENALTY_CAP and not ctx.is_zen:
+        if penalty >= PENALTY_CAP:
             _text(surf, "已达上限", 12, GRAY, (x + 104, y + 3))
     y += 23
 

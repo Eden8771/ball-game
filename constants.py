@@ -181,6 +181,11 @@ SPLIT_GENERATION_LIMIT = 2        # generation >= 此值不再分裂
 SPLIT_CHILD_RADIUS_FACTOR = 0.6
 SPLIT_CHILD_SCORE_FACTOR = 0.6
 
+# 炸弹球（约束 C4：原硬编码在 main.py 逻辑中，现集中于此）
+BOMB_EXPLOSION_RANGE = 150        # 爆炸作用半径
+BOMB_VICTIM_COUNT = 3             # 清除最近的 N 个球
+BOMB_VICTIM_SCORE = 35            # 每清除一个球的得分
+
 # 闪电球（T3.1）
 LIGHTNING_CHAIN_COUNT = 3         # 链式跳电目标数
 LIGHTNING_CHAIN_SCORE = 18
@@ -312,7 +317,14 @@ def calc_penalty(elapsed_ms, mode='level'):
 
     修复 T1.2：扣分设硬上限，保证任何时刻理论上仍可翻盘。
     无尽模式无上限，制造必然终局。
+
+    限时冲刺（timed）与禅模式（zen）**不扣分**（方案 T4.3 / 禅模式定义）。
+    此前这两种模式落入 else 分支拿到 BASE_PENALTY，属真实缺陷：
+    限时模式被设计为「纯输出竞赛」，扣分会让 180 秒内的收益被无谓抵消。
     """
+    if mode in ('timed', 'zen'):
+        return 0
+
     if mode == 'endless':
         base = ENDLESS_BASE_PENALTY
         interval = ENDLESS_GROWTH_INTERVAL
