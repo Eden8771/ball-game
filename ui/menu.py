@@ -49,7 +49,7 @@ MODE_SELECT_CANCEL = '__mode_select_cancel__'
 def _txt(surf, text, size, color, pos, bold=False, center=False, mixed=None):
     """渲染文本（自动判断是否需要 emoji 混排）"""
     if mixed is None:
-        mixed = any(ord(c) >= FontManager.SYMBOL_THRESHOLD for c in str(text))
+        mixed = FontManager.has_symbol(text)   # B33：统一判定，勿用码位阈值
     ts = (FontManager.render_mixed(text, size, color, bold) if mixed
           else FontManager.render(text, size, color, bold))
     if center:

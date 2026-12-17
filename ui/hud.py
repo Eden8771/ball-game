@@ -31,7 +31,7 @@ def _text(surf, text, size, color, pos, bold=False, mixed=None, center=False):
     mixed=None 时自动判断：含 emoji/符号则走混排渲染（修复 B18）
     """
     if mixed is None:
-        mixed = any(ord(c) >= FontManager.SYMBOL_THRESHOLD for c in str(text))
+        mixed = FontManager.has_symbol(text)   # B33：统一判定，勿用码位阈值
     if mixed:
         ts = FontManager.render_mixed(text, size, color, bold)
     else:

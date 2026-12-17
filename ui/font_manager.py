@@ -35,10 +35,27 @@ class FontManager:
         'C:/Windows/Fonts/seguiemj.ttf',
     ]
 
-    # emoji / 符号判定起点：箭头、杂项符号、emoji 区均从此码位开始
-    SYMBOL_THRESHOLD = 0x2190
+    # emoji / 符号区段白名单。
+    #
+    # 不能用「ord(ch) >= 某阈值」这种单阈值判定：CJK 汉字位于 U+4E00–U+9FFF，
+    # 码位远大于箭头区 U+2190，单阈值会把**所有汉字**判为 emoji，
+    # 交给无汉字字形的 Segoe UI Emoji 渲染 → 全部显示为中空方框。
+    # 故改为枚举真正需要 emoji 字体的区段，其余（含汉字）一律走中文字体。
+    SYMBOL_RANGES = (
+        (0x2190, 0x21FF),   # 箭头 ← ↑ → ↓
+        (0x2300, 0x23FF),   # 杂项技术符号 ⌚ ⏰ ⏱ ⏳ ⌨
+        (0x2460, 0x24FF),   # 带圈数字 ① ②
+        (0x25A0, 0x25FF),   # 几何图形 ■ □ ▲ ● ◆
+        (0x2600, 0x27BF),   # 杂项符号 + 装饰符号 ☀ ★ ❄ ✅ ✨ ⚠ ⚡ ❤
+        (0x2B00, 0x2BFF),   # 杂项符号与箭头 ⬆ ⭐
+        (0x1F000, 0x1FAFF), # 麻将/牌/表情/符号补充 🀄 🃏 🎮 🏆 💰 🎯 🛡 🌈 🧲 💣
+        (0xFE00, 0xFE0F),   # 变体选择符（实际会被 SKIP_CHARS 跳过）
+    )
     # 变体选择符（VS15/VS16）与零宽连接符，需跳过不参与渲染
     SKIP_CHARS = (0xFE0E, 0xFE0F, 0x200D)
+
+    # 兼容旧引用：保留符号名，但不再作为判定依据（避免误用）
+    SYMBOL_THRESHOLD = 0x2190
 
     @classmethod
     def _resolve(cls, candidates, attr):
@@ -92,8 +109,25 @@ class FontManager:
 
     @classmethod
     def _is_symbol(cls, ch):
-        """判断字符是否属于 emoji / 符号区"""
-        return ord(ch) >= cls.SYMBOL_THRESHOLD
+        """判断字符是否需要用 emoji/符号字体渲染
+
+        仅当码位落在 SYMBOL_RANGES 白名单内才为 True。
+        汉字（U+4E00–U+9FFF）不在其中，故走中文字体，不会变成方框。
+        """
+        cp = ord(ch)
+        for lo, hi in cls.SYMBOL_RANGES:
+            if lo <= cp <= hi:
+                return True
+        return False
+
+    @classmethod
+    def has_symbol(cls, text):
+        """文本中是否含需要 emoji 字体的字符（供 UI 决定是否走混排渲染）
+
+        各 UI 模块统一调用此方法，不要自行用码位阈值判断 ——
+        单阈值会把汉字误判为符号，导致整屏中文变方框（B33）。
+        """
+        return any(cls._is_symbol(c) for c in str(text))
 
     @classmethod
     def render(cls, text, size, color, bold=False):

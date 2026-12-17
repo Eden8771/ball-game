@@ -112,20 +112,57 @@ class ScriptedDriver:
         self.rng = random.Random(seed)
         self._real_get = None
         self._real_ticks = None
+        self._real_clock = None
         self.base_ticks = 0
         self.clicks = 0
         self.errors = []
+        # 虚拟时钟：每帧固定推进一个帧步长，使「N 帧」恒等于 N/FPS 秒游戏时间。
+        # 背景：游戏用 pygame.time.get_ticks() 算 dt（main.py 主循环），
+        # 若只替换事件源而保留真实时钟，同样帧数覆盖的游戏内时间会随机器
+        # 渲染速度漂移 —— 曾导致「碰撞数已统计」偶发假失败（快机器上球还没
+        # 来得及相撞就用完帧预算）。虚拟化后结果完全确定、可复现。
+        self.vnow = 0.0
+        self.step_ms = 1000.0 / C.FPS
+        self.frames_ticked = 0
         # QUIT 兜底事件：确保任何情况下都能干净退出（避免 ESC 暂停↔继续死循环）
         self._quit_event = pygame.event.Event(pygame.QUIT)
 
     def __enter__(self):
         self._real_get = pygame.event.get
         self._real_ticks = pygame.time.get_ticks
+        self._real_clock = pygame.time.Clock
         outer = self
         self.base_ticks = self._real_ticks()
 
+        def fake_ticks():
+            return int(outer.vnow)
+
+        class VirtualClock:
+            """替代 pygame.time.Clock：不真实等待，按固定步长计时
+
+            注意用「替换模块属性」而非给 Clock 类打补丁 ——
+            pygame.time.Clock 是 C 扩展类型，无法设置类属性。
+            """
+
+            def tick(self, fps=0):
+                outer.frames_ticked += 1
+                return int(outer.step_ms)
+
+            def tick_busy_loop(self, fps=0):
+                return self.tick(fps)
+
+            def get_time(self):
+                return int(outer.step_ms)
+
+            def get_rawtime(self):
+                return int(outer.step_ms)
+
+            def get_fps(self):
+                return float(C.FPS)
+
         def fake_get(*a, **k):
             outer.frame += 1
+            outer.vnow += outer.step_ms      # 每帧推进固定游戏时间
             evs = []
 
             over = outer.frame - outer.total_frames
@@ -148,10 +185,14 @@ class ScriptedDriver:
             return evs
 
         pygame.event.get = fake_get
+        pygame.time.get_ticks = fake_ticks
+        pygame.time.Clock = VirtualClock
         return self
 
     def __exit__(self, *exc):
         pygame.event.get = self._real_get
+        pygame.time.get_ticks = self._real_ticks
+        pygame.time.Clock = self._real_clock
         if exc and exc[0]:
             self.errors.append(''.join(traceback.format_exception(*exc)))
         return False
